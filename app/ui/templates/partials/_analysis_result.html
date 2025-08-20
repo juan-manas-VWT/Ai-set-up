@@ -1,0 +1,93 @@
+<div id="analysis-result-area" class="bg-white rounded-xl p-6 shadow-soft border border-neutral-200">
+    {% if not error and classification %}
+        <input type="hidden" id="current-analysis-image-path" value="{{ image_path }}">
+        <input type="hidden" id="current-analysis-session-id" value="{{ session_id }}">
+    {% endif %}
+    
+    <div class="flex items-center space-x-3 mb-4">
+        <div class="w-10 h-10 bg-primary-100 rounded-xl flex items-center justify-center">
+            <svg class="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+        </div>
+        <div>
+            <h3 class="text-lg font-semibold text-neutral-900">Analysis Results</h3>
+            <p class="text-sm text-neutral-600">Detailed classification and recommendations</p>
+        </div>
+    </div>
+    
+    {% if error %}
+        <div class="bg-danger-50 border border-danger-200 rounded-xl p-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 bg-danger-100 rounded-full flex items-center justify-center flex-shrink-0">
+                    <svg class="w-4 h-4 text-danger-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-semibold text-danger-800">Analysis Error</p>
+                    <p class="text-sm text-danger-700 mt-1">{{ error }}</p>
+                </div>
+            </div>
+        </div>
+    {% elif classification %}
+        <div class="space-y-4">
+            <!-- Classification Badge -->
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    {% if classification == "Optimal" %}
+                        <div class="w-4 h-4 bg-success-500 rounded-full"></div>
+                        <span class="text-lg font-semibold text-success-700">{{ classification }}</span>
+                        <span class="px-3 py-1 bg-success-100 text-success-800 rounded-full text-sm font-medium">Excellent</span>
+                    {% elif classification == "Suboptimal" %}
+                        <div class="w-4 h-4 bg-warning-500 rounded-full"></div>
+                        <span class="text-lg font-semibold text-warning-700">{{ classification }}</span>
+                        <span class="px-3 py-1 bg-warning-100 text-warning-800 rounded-full text-sm font-medium">Needs Attention</span>
+                    {% elif classification == "Thin/Very Thin" %}
+                        <div class="w-4 h-4 bg-danger-500 rounded-full"></div>
+                        <span class="text-lg font-semibold text-danger-700">{{ classification }}</span>
+                        <span class="px-3 py-1 bg-danger-100 text-danger-800 rounded-full text-sm font-medium">Critical</span>
+                    {% else %}
+                        <div class="w-4 h-4 bg-neutral-500 rounded-full"></div>
+                        <span class="text-lg font-semibold text-neutral-700">{{ classification }}</span>
+                        <span class="px-3 py-1 bg-neutral-100 text-neutral-800 rounded-full text-sm font-medium">Unknown</span>
+                    {% endif %}
+                </div>
+                {% if latency_ms %}
+                    <span class="text-xs text-neutral-500 bg-neutral-100 px-2 py-1 rounded-full">
+                        {{ latency_ms }}ms
+                    </span>
+                {% endif %}
+            </div>
+            
+            <!-- Analysis Details -->
+            <div class="bg-neutral-50 rounded-xl p-4">
+                <h4 class="font-semibold text-neutral-900 mb-2">Detailed Analysis</h4>
+                <p class="text-sm text-neutral-700 leading-relaxed whitespace-pre-wrap">{{ rationale | default('Ingen detaljer modtaget.', true) }}</p>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="flex items-center justify-between pt-2 border-t border-neutral-200">
+                <div class="flex items-center space-x-2 text-sm text-neutral-600">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>Ask the AI assistant for specific recommendations</span>
+                </div>
+                <button class="text-primary-600 hover:text-primary-700 text-sm font-medium" onclick="document.getElementById('chat-input').focus()">
+                    Get Advice →
+                </button>
+            </div>
+        </div>
+    {% else %}
+        <div class="bg-neutral-50 rounded-xl p-6 text-center">
+            <div class="w-12 h-12 bg-neutral-200 rounded-xl flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            <p class="text-neutral-500 font-medium">No analysis data received</p>
+            <p class="text-sm text-neutral-400 mt-1">Please try capturing an image again</p>
+        </div>
+    {% endif %}
+</div>

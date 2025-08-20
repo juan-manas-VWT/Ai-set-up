@@ -1,0 +1,488 @@
+{% extends "base.html" %}
+
+{% block title %}Live Analysis{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+    <!-- Header Section -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-neutral-900 mb-2">Live Sludge Analysis</h1>
+        <p class="text-neutral-600">Capture and analyze real-time sludge dewatering performance</p>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+        <!-- Analysis Section -->
+        <div class="space-y-6">
+            <!-- Image Display -->
+            <div class="bg-white rounded-xl shadow-soft border border-neutral-200 overflow-hidden">
+                <div class="p-6 border-b border-neutral-200">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-primary-100 rounded-xl flex items-center justify-center">
+                            <svg class="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-semibold text-neutral-900">Live Camera Feed</h2>
+                            <p class="text-sm text-neutral-600">Current sludge dewatering view</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="image-display-area" class="relative bg-neutral-50 flex items-center justify-center min-h-[400px]">
+                    <img id="analysis-image" src="" class="max-h-96 max-w-full hidden rounded-lg shadow-medium" />
+                    <div id="image-placeholder" class="text-center">
+                        <div class="w-16 h-16 bg-neutral-200 rounded-xl flex items-center justify-center mx-auto mb-4">
+                            <svg class="w-8 h-8 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                        </div>
+                        <p class="text-neutral-500 font-medium">No image captured yet</p>
+                        <p class="text-sm text-neutral-400 mt-1">Click 'Analyze Live Image' to start</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis Controls -->
+            <div class="bg-white rounded-xl p-6 shadow-soft border border-neutral-200">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-success-100 rounded-xl flex items-center justify-center">
+                            <svg class="w-5 h-5 text-success-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-neutral-900">Start Analysis</h3>
+                            <p class="text-sm text-neutral-600">Capture and analyze current sludge condition</p>
+                        </div>
+                    </div>
+                    
+                    <div id="analysis-spinner" class="htmx-indicator">
+                        <div class="flex items-center space-x-2">
+                            <svg class="animate-spin h-5 w-5 text-primary-500" viewBox="0 0 24 24" fill="none">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+                            </svg>
+                            <span class="text-sm text-primary-600 font-medium">Analyzing...</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <button hx-post="/api/analyze/live"
+                        hx-target="#analysis-result-area"
+                        hx-swap="outerHTML"
+                        hx-indicator="#analysis-spinner"
+                        class="w-full bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white font-semibold py-4 px-6 rounded-xl transition-all duration-200 transform hover:scale-[1.02] shadow-medium hover:shadow-strong flex items-center justify-center space-x-3">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                    </svg>
+                    <span>Analyze Live Image</span>
+                </button>
+            </div>
+
+            <!-- Analysis Results -->
+            <div id="analysis-result-area" class="bg-white rounded-xl p-6 shadow-soft border border-neutral-200">
+                <div class="flex items-center space-x-3 mb-4">
+                    <div class="w-10 h-10 bg-neutral-100 rounded-xl flex items-center justify-center">
+                        <svg class="w-5 h-5 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold text-neutral-900">Analysis Results</h3>
+                        <p class="text-sm text-neutral-600">Detailed classification and recommendations</p>
+                    </div>
+                </div>
+                <div class="bg-neutral-50 rounded-xl p-6 text-center">
+                    <div class="w-12 h-12 bg-neutral-200 rounded-xl flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-6 h-6 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <p class="text-neutral-500 font-medium">Awaiting analysis</p>
+                    <p class="text-sm text-neutral-400 mt-1">Results will appear here after image capture</p>
+                </div>
+            </div>
+
+            <!-- Session History -->
+            <div class="bg-white rounded-xl p-6 shadow-soft border border-neutral-200">
+                <div class="flex items-center space-x-3 mb-4">
+                    <div class="w-10 h-10 bg-warning-100 rounded-xl flex items-center justify-center">
+                        <svg class="w-5 h-5 text-warning-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold text-neutral-900">Recent Sessions</h3>
+                        <p class="text-sm text-neutral-600">Previous analysis history</p>
+                    </div>
+                </div>
+                <div id="session-history-list" 
+                     class="space-y-3 max-h-80 overflow-y-auto" 
+                     hx-get="/ui/session-history" 
+                     hx-trigger="load,analysisComplete from:body" 
+                     hx-swap="innerHTML">
+                    <div class="flex items-center justify-center py-8">
+                        <div class="animate-spin h-6 w-6 border-2 border-primary-500 border-t-transparent rounded-full"></div>
+                        <span class="ml-2 text-neutral-500">Loading history...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Assistant Section -->
+        <div class="bg-white rounded-xl shadow-soft border border-neutral-200 flex flex-col h-fit xl:sticky xl:top-8">
+            <!-- Chat Header -->
+            <div class="p-6 border-b border-neutral-200">
+                <div class="flex items-center space-x-3 mb-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-semibold text-neutral-900">AI Assistant</h2>
+                        <p class="text-sm text-neutral-600">Expert guidance and recommendations</p>
+                    </div>
+                </div>
+                <div id="chat-context-info" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-neutral-100 text-neutral-700">
+                    <div class="w-2 h-2 bg-neutral-400 rounded-full mr-2"></div>
+                    General Chat
+                </div>
+            </div>
+            
+            <!-- Chat Messages -->
+            <div id="chat-messages" class="flex-1 p-6 overflow-y-auto bg-neutral-50/50" style="max-height: 500px;">
+                <div id="chat-placeholder" class="text-center py-8">
+                    <div class="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-6 h-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                        </svg>
+                    </div>
+                    <p class="text-neutral-500 font-medium">Connecting to assistant...</p>
+                    <p class="text-sm text-neutral-400 mt-1">Please wait while we establish connection</p>
+                </div>
+            </div>
+            
+            <!-- Typing Indicator -->
+            <div id="typing-indicator" class="px-6 py-2 hidden">
+                <div class="flex items-center space-x-2 text-sm text-neutral-500">
+                    <div class="flex space-x-1">
+                        <div class="w-2 h-2 bg-neutral-400 rounded-full animate-bounce"></div>
+                        <div class="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                        <div class="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                    </div>
+                    <span>Assistant is typing...</span>
+                </div>
+            </div>
+            
+            <!-- Chat Input -->
+            <div id="chat-interface" hx-ext="ws" ws-connect="/ws/chat" class="p-6 border-t border-neutral-200 bg-white">
+                <form id="chat-form" ws-send class="flex space-x-3">
+                    <input type="hidden" name="session_id" id="current-session-id" value="">
+                    <input type="hidden" name="selected_session_id" id="selected-session-id">
+                    <div class="flex-1 relative">
+                        <input id="chat-input" 
+                               name="message" 
+                               type="text" 
+                               autocomplete="off" 
+                               placeholder="Ask about sludge analysis, polymer dosing, or process optimization..." 
+                               class="w-full border border-neutral-300 rounded-xl px-4 py-3 pr-12 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200"/>
+                        <div class="absolute right-3 top-1/2 -translate-y-1/2">
+                            <span id="chat-send-spinner" class="htmx-indicator">
+                                <svg class="animate-spin h-5 w-5 text-primary-500" viewBox="0 0 24 24" fill="none">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+                                </svg>
+                            </span>
+                        </div>
+                    </div>
+                    <button type="submit" 
+                            id="chat-send-button" 
+                            class="bg-primary-600 hover:bg-primary-700 text-white font-semibold px-6 py-3 rounded-xl transition-all duration-200 transform hover:scale-105 shadow-medium hover:shadow-strong flex items-center space-x-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                        </svg>
+                        <span class="hidden sm:inline">Send</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // SVG Icons for chat messages
+    const userIconSvg = `
+        <svg class="h-6 w-6 text-neutral-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+        </svg>`;
+    
+    const assistantIconSvg = `
+        <svg class="h-6 w-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+        </svg>`;
+
+    function showImage(imagePathString) {
+        const img = document.getElementById('analysis-image');
+        const placeholder = document.getElementById('image-placeholder');
+        
+        if (imagePathString) {
+            img.src = `/${imagePathString}?t=${new Date().getTime()}`;
+            img.classList.remove('hidden');
+            if (placeholder) placeholder.classList.add('hidden');
+            console.log("Displaying image with src: ", img.src);
+        } else {
+            if (img) { 
+                img.classList.add('hidden'); 
+                img.src = ''; 
+            }
+            if (placeholder) placeholder.classList.remove('hidden');
+        }
+    }
+
+    function appendMessageBubble(text, role = 'assistant') {
+        const box = document.getElementById('chat-messages');
+        if (!box || !text) return;
+        
+        // Remove placeholder
+        document.getElementById('chat-placeholder')?.remove();
+
+        const messageWrapper = document.createElement('div');
+        messageWrapper.classList.add('mb-4', 'animate-slide-up');
+
+        if (role === 'user') {
+            messageWrapper.innerHTML = `
+                <div class="flex justify-end">
+                    <div class="flex items-start space-x-3 max-w-[80%]">
+                        <div class="bg-primary-600 text-white rounded-2xl rounded-tr-md px-4 py-3 shadow-soft">
+                            <p class="text-sm leading-relaxed">${text}</p>
+                        </div>
+                        <div class="w-8 h-8 bg-primary-100 rounded-full flex items-center justify-center flex-shrink-0">
+                            ${userIconSvg}
+                        </div>
+                    </div>
+                </div>
+            `;
+        } else if (role === 'assistant') {
+            messageWrapper.innerHTML = `
+                <div class="flex justify-start">
+                    <div class="flex items-start space-x-3 max-w-[80%]">
+                        <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-full flex items-center justify-center flex-shrink-0">
+                            ${assistantIconSvg}
+                        </div>
+                        <div class="bg-white border border-neutral-200 rounded-2xl rounded-tl-md px-4 py-3 shadow-soft">
+                            <div class="text-sm leading-relaxed text-neutral-800 prose prose-sm max-w-none"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Parse markdown for assistant messages
+            const contentDiv = messageWrapper.querySelector('.prose');
+            try {
+                if (typeof marked !== 'undefined') {
+                    contentDiv.innerHTML = marked.parse(String(text).trim());
+                } else {
+                    contentDiv.textContent = String(text).trim();
+                }
+            } catch (e) {
+                console.error("Markdown parsing error:", e);
+                contentDiv.textContent = String(text).trim();
+            }
+        } else {
+            // System message
+            messageWrapper.innerHTML = `
+                <div class="flex justify-center">
+                    <div class="bg-warning-50 border border-warning-200 text-warning-800 rounded-xl px-4 py-2 text-sm">
+                        ${text}
+                    </div>
+                </div>
+            `;
+        }
+
+        box.appendChild(messageWrapper);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function updateChatContext(sessionId, imagePath, isHistoryClick = false) {
+        const chatContextInfo = document.getElementById('chat-context-info');
+        const hiddenSelectedSessionIdInput = document.getElementById('selected-session-id');
+        
+        if (!chatContextInfo) return;
+        
+        let contextText = "General Chat";
+        let statusColor = "bg-neutral-400";
+        
+        if (sessionId) {
+            const imageName = imagePath ? imagePath.split('/').pop() : 'Unknown';
+            const shortSessionId = sessionId.slice(0, 8);
+            
+            if (isHistoryClick) {
+                contextText = `History: ${imageName}`;
+                statusColor = "bg-warning-500";
+            } else if (imagePath && imagePath.startsWith('live_captures/')) {
+                contextText = `Live: ${imageName}`;
+                statusColor = "bg-success-500";
+            } else {
+                contextText = `Analysis: ${imageName}`;
+                statusColor = "bg-primary-500";
+            }
+            
+            if (hiddenSelectedSessionIdInput) {
+                hiddenSelectedSessionIdInput.value = sessionId;
+            }
+        } else {
+            if (hiddenSelectedSessionIdInput) {
+                hiddenSelectedSessionIdInput.value = '';
+            }
+        }
+        
+        chatContextInfo.innerHTML = `
+            <div class="w-2 h-2 ${statusColor} rounded-full mr-2"></div>
+            ${contextText}
+        `;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        console.log("DOM Ready - Live Capture Interface");
+        
+        const form = document.getElementById('chat-form');
+        const input = document.getElementById('chat-input');
+        const chatInterface = document.getElementById('chat-interface');
+        const historyList = document.getElementById('session-history-list');
+        const typingIndicator = document.getElementById('typing-indicator');
+
+        // History item click listener
+        if (historyList) {
+            historyList.addEventListener('click', (e) => {
+                const card = e.target.closest('[data-session-id]');
+                if (!card) return;
+                
+                // Remove previous selection
+                historyList.querySelectorAll('.ring-2').forEach(el => {
+                    el.classList.remove('ring-2', 'ring-primary-500');
+                });
+                
+                // Add selection to clicked item
+                card.classList.add('ring-2', 'ring-primary-500');
+                
+                console.log(`History item ${card.getAttribute('data-session-id')} clicked & highlighted.`);
+            });
+        }
+
+        // Chat form event listeners
+        if (form && input && chatInterface) {
+            htmx.on(form, 'htmx:wsBeforeSend', function(evt) {
+                const messageData = evt.detail.messageBody;
+                let userMessage = "";
+
+                try {
+                    const parsedData = JSON.parse(messageData);
+                    if (parsedData && parsedData.message) {
+                        userMessage = parsedData.message.trim();
+                    }
+                } catch (e) {
+                    userMessage = input.value.trim();
+                }
+
+                if (userMessage) {
+                    appendMessageBubble(userMessage, 'user');
+                    if (typingIndicator) {
+                        typingIndicator.classList.remove('hidden');
+                    }
+                }
+            });
+
+            htmx.on(form, 'htmx:wsAfterSend', function(evt) {
+                if (input) {
+                    input.value = '';
+                }
+            });
+
+            input.addEventListener('keydown', function(event) {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    if (input.value.trim()) {
+                        htmx.trigger(form, 'submit');
+                    }
+                }
+            });
+        }
+
+        // WebSocket event listeners
+        if (chatInterface) {
+            htmx.on(chatInterface, 'htmx:wsOpen', () => {
+                console.log("WS Open");
+                const placeholder = document.getElementById('chat-placeholder');
+                if (placeholder) {
+                    placeholder.innerHTML = `
+                        <div class="w-12 h-12 bg-success-100 rounded-xl flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-6 h-6 text-success-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <p class="text-success-600 font-medium">Connected to assistant</p>
+                        <p class="text-sm text-neutral-400 mt-1">Ready to help with your analysis</p>
+                    `;
+                }
+            });
+
+            htmx.on(chatInterface, 'htmx:wsAfterMessage', evt => {
+                if (typingIndicator) typingIndicator.classList.add('hidden');
+
+                let txt = evt.detail.message;
+                let messageToDisplay = null;
+                
+                if (typeof txt === 'string' && txt.trim() !== '') {
+                    try {
+                        const o = JSON.parse(txt);
+                        if (o && o.message) {
+                            messageToDisplay = String(o.message);
+                        } else {
+                            messageToDisplay = txt;
+                        }
+                    } catch(e) {
+                        messageToDisplay = txt;
+                    }
+                    appendMessageBubble(messageToDisplay, 'assistant');
+                }
+            });
+
+            htmx.on(chatInterface, 'htmx:wsError', (evt) => {
+                console.error("WS Error:", evt);
+                if (typingIndicator) typingIndicator.classList.add('hidden');
+                appendMessageBubble('Connection lost. Please refresh the page to reconnect.', 'system');
+            });
+        }
+
+        // HTMX after swap listener for analysis results
+        document.body.addEventListener('htmx:afterSwap', (evt) => {
+            if (evt.detail.target.id === 'analysis-result-area') {
+                const swappedContent = evt.detail.elt;
+                const imagePathInput = swappedContent.querySelector('#current-analysis-image-path');
+                const sessionIdInput = swappedContent.querySelector('#current-analysis-session-id');
+
+                let imagePath = imagePathInput ? imagePathInput.value : null;
+                let sessionId = sessionIdInput ? sessionIdInput.value : null;
+
+                console.log(`Processing analysis result: Session=${sessionId}, Image=${imagePath}`);
+                
+                showImage(imagePath);
+                
+                if (sessionId) {
+                    const requestPath = evt.detail.xhr?.responseURL || '';
+                    const isHistoryClick = requestPath.includes('/ui/session/');
+                    updateChatContext(sessionId, imagePath, isHistoryClick);
+                } else {
+                    updateChatContext(null, null);
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

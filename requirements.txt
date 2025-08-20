@@ -1,0 +1,83 @@
+# Phase2_CV/requirements.txt
+
+# Core FastAPI & ASGI
+fastapi==0.115.12
+uvicorn[standard]==0.34.2 # [standard] includes websockets, httptools, watchfiles
+starlette==0.46.2
+anyio==4.9.0
+h11==0.16.0
+
+# Pydantic & Config
+pydantic==2.11.3
+pydantic-settings==2.9.1
+pydantic-extra-types==2.10.3
+python-dotenv==1.1.0
+PyYAML==6.0.2 # For config.yaml if used, good to have
+
+# Templating
+Jinja2==3.1.6
+MarkupSafe==3.0.2 # Usually a Jinja2 dependency
+
+# Database
+aiosqlite==0.21.0
+
+# HTTP Clients & VLM SDKs
+httpx==0.28.1
+httpcore==1.0.9
+requests>=2.20.0 # For Reolink camera (and potentially other sync calls)
+google-generativeai>=0.4.0 # For Gemini
+
+# Utilities
+tenacity==9.1.2
+email_validator==2.2.0 # For config email validation
+dnspython==2.7.0 # Dependency for email_validator
+
+# Optional but often useful / dev dependencies
+python-multipart==0.0.20 # For form data, including file uploads (good to have for future)
+# Orjson and Ujson can speed up JSON processing if FastAPI detects them
+orjson==3.10.16
+ujson==5.10.0
+
+# For CLI tools (like fastapi-cli) and rich output, often dev dependencies
+# but sometimes pulled in by uvicorn[standard] or other tools.
+# If not strictly needed for runtime, could be moved to a dev-requirements.txt
+click==8.1.8
+typer==0.15.2
+shellingham==1.5.4
+rich==14.0.0
+colorama==0.4.6 # For colored terminal output on Windows, often by rich
+
+# Markdown processing (Python side, if LLM output might need server-side handling)
+# Note: client-side uses marked.js from CDN
+markdown-it-py==3.0.0
+mdurl==0.1.2
+Pygments==2.19.1
+
+# Other specific versions from your list
+annotated-types==0.7.0
+typing-inspection==0.4.0 # Often related to Pydantic or Typer
+typing_extensions==4.13.2 # Critical for Pydantic/FastAPI
+sniffio==1.3.1 # For async library detection (anyio/asyncio)
+idna==3.10 # For internationalized domain names (requests/httpx)
+itsdangerous==2.2.0 # For signing data (Flask/Starlette can use)
+
+# Certifi - let pip choose the version based on other dependencies
+certifi
+
+#specific dev tool dependencies
+fastapi-cli==0.0.7
+rich-toolkit==0.14.3
+watchfiles==1.0.5 # also part of uvicorn[standard]
+websockets==15.0.1 # also part of uvicorn[standard]
+httptools==0.6.4 # also part of uvicorn[standard]
+APScheduler==3.10.4
+
+
+# --- AI / VLM SDKs & Authentication ---
+# For Google Cloud services (Vertex AI, etc.)
+google-cloud-aiplatform>=1.57.0
+google-auth>=2.29.0
+
+# --- Utilities ---
+Pillow>=9.0.0
+python-multipart==0.0.20

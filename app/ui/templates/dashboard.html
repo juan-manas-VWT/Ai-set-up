@@ -1,0 +1,561 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Dashboard{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+    <!-- Header Section -->
+    <div class="mb-8">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-neutral-900 mb-2">Analysis Dashboard</h1>
+                <p class="text-neutral-600">Monitor sludge dewatering performance and trends</p>
+            </div>
+            
+            <!-- Scheduler Controls -->
+            <div class="flex items-center space-x-4 bg-white rounded-xl p-4 shadow-soft border border-neutral-200">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-5 h-5 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span class="text-sm font-medium text-neutral-700">Auto Analysis:</span>
+                    <span id="current-interval" class="font-semibold text-primary-600">{{ scheduler_interval }} min</span>
+                </div>
+                <select id="interval-select" name="interval" class="border border-neutral-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                    <option value="15" {% if scheduler_interval == 15 %}selected{% endif %}>15 minutes</option>
+                    <option value="30" {% if scheduler_interval == 30 %}selected{% endif %}>30 minutes</option>
+                    <option value="60" {% if scheduler_interval == 60 %}selected{% endif %}>60 minutes</option>
+                    <option value="90" {% if scheduler_interval == 90 %}selected{% endif %}>90 minutes</option>
+                    <option value="120" {% if scheduler_interval == 120 %}selected{% endif %}>120 minutes</option>
+                </select>
+                <button class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-200" 
+                        hx-post="{{ url_for('set_scheduler_interval') }}" 
+                        hx-target="#current-interval" 
+                        hx-swap="outerHTML" 
+                        hx-include="#interval-select">
+                    Apply
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Optimal Percentage -->
+        <div class="bg-white rounded-xl p-6 shadow-soft border border-neutral-200 card-hover">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-neutral-600 mb-1">Optimal Rate</p>
+                    <p class="text-sm text-neutral-500 mb-2">Last {{ range_display }}</p>
+                    <p class="text-3xl font-bold text-success-600">{{ kpi.optimal_pct }}%</p>
+                </div>
+                <div class="w-12 h-12 bg-success-100 rounded-xl flex items-center justify-center">
+                    <svg class="w-6 h-6 text-success-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-4 flex items-center">
+                <div class="w-full bg-neutral-200 rounded-full h-2">
+                    <div class="bg-success-500 h-2 rounded-full transition-all duration-500" style="width: {{ kpi.optimal_pct }}%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Suboptimal Count -->
+        <div class="bg-white rounded-xl p-6 shadow-soft border border-neutral-200 card-hover">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-neutral-600 mb-1">Suboptimal</p>
+                    <p class="text-sm text-neutral-500 mb-2">Last {{ range_display }}</p>
+                    <p class="text-3xl font-bold text-warning-600">{{ kpi.suboptimal_count }}</p>
+                </div>
+                <div class="w-12 h-12 bg-warning-100 rounded-xl flex items-center justify-center">
+                    <svg class="w-6 h-6 text-warning-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-4">
+                <span class="text-xs text-neutral-500">Requires attention</span>
+            </div>
+        </div>
+
+        <!-- Total Analyses -->
+        <div class="bg-white rounded-xl p-6 shadow-soft border border-neutral-200 card-hover">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-neutral-600 mb-1">Total Analyses</p>
+                    <p class="text-sm text-neutral-500 mb-2">Last {{ range_display }}</p>
+                    <p class="text-3xl font-bold text-primary-600">{{ kpi.total_count }}</p>
+                </div>
+                <div class="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center">
+                    <svg class="w-6 h-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-4">
+                <span class="text-xs text-neutral-500">System activity</span>
+            </div>
+        </div>
+
+        <!-- Critical Issues -->
+        <div class="bg-white rounded-xl p-6 shadow-soft border border-neutral-200 card-hover">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-neutral-600 mb-1">Critical Issues</p>
+                    <p class="text-sm text-neutral-500 mb-2">Last {{ range_display }}</p>
+                    <p class="text-3xl font-bold text-danger-600">{{ kpi.critical_count }}</p>
+                </div>
+                <div class="w-12 h-12 bg-danger-100 rounded-xl flex items-center justify-center">
+                    <svg class="w-6 h-6 text-danger-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-4">
+                
+                {% if is_latest_critical %}
+                    <span class="text-xs text-danger-600 font-medium">Immediate action required</span>
+                {% else %}
+                    <span class="text-xs text-neutral-500">Latest analysis is not critical</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Charts Section -->
+        <div class="lg:col-span-2 space-y-8">
+            <!-- Classification Trend Chart -->
+            <div class="bg-white rounded-xl p-6 shadow-soft border border-neutral-200">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-xl font-semibold text-neutral-900">Classification Trend</h2>
+                        <p class="text-sm text-neutral-600 mt-1">Performance over time</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <a href="{{ url_for('get_dashboard') }}?range=24h" 
+                           class="px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 {% if selected_range == '24h' %}bg-primary-100 text-primary-700{% else %}text-neutral-600 hover:bg-neutral-100{% endif %}">
+                            24h
+                        </a>
+                        <a href="{{ url_for('get_dashboard') }}?range=7d" 
+                           class="px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 {% if selected_range == '7d' %}bg-primary-100 text-primary-700{% else %}text-neutral-600 hover:bg-neutral-100{% endif %}">
+                            7d
+                        </a>
+                        <a href="{{ url_for('get_dashboard') }}?range=30d" 
+                           class="px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 {% if selected_range == '30d' %}bg-primary-100 text-primary-700{% else %}text-neutral-600 hover:bg-neutral-100{% endif %}">
+                            30d
+                        </a>
+                    </div>
+                </div>
+                <div class="relative h-80">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Analysis Counts Chart -->
+            <div class="bg-white rounded-xl p-6 shadow-soft border border-neutral-200">
+                <div class="mb-6">
+                    <h2 class="text-xl font-semibold text-neutral-900">Analysis Distribution</h2>
+                    <p class="text-sm text-neutral-600 mt-1">Last {{ range_display }}</p>
+                </div>
+                <div class="relative h-64">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Timeline Section -->
+        <div class="lg:col-span-1">
+            <div class="bg-white rounded-xl p-6 shadow-soft border border-neutral-200 h-fit">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-xl font-semibold text-neutral-900">Recent Activity</h2>
+                        <p class="text-sm text-neutral-600 mt-1">Automated analyses</p>
+                    </div>
+                    <div class="w-3 h-3 bg-success-500 rounded-full animate-pulse-soft"></div>
+                </div>
+                
+                <div class="space-y-4 max-h-[600px] overflow-y-auto" id="timeline-list">
+                    {% for s in timeline_sessions %}
+                    <div class="timeline-item cursor-pointer group" 
+                         data-index="{{ loop.index0 }}" 
+                         data-src="/{{ s.image_path }}" 
+                         data-classification="{{ s.classification }}" 
+                         data-rationale="{{ s.rationale }}"
+                         data-datetime="{{ s.created_at.strftime('%Y-%m-%d %H:%M') }}"
+                         data-date="{{ s.created_at.strftime('%Y-%m-%d') }}"
+                         data-time="{{ s.created_at.strftime('%H:%M') }}">
+                        <div class="flex items-start space-x-4 p-4 rounded-xl border border-neutral-200 hover:border-neutral-300 hover:shadow-soft transition-all duration-200">
+                            <!-- Status Indicator -->
+                            <div class="flex-shrink-0 mt-1">
+                                {% set cls = s.classification|lower %}
+                                {% if 'critical' in cls or 'thin' in cls %}
+                                    <div class="w-3 h-3 bg-danger-500 rounded-full status-indicator"></div>
+                                {% elif 'suboptimal' in cls %}
+                                    <div class="w-3 h-3 bg-warning-500 rounded-full status-indicator"></div>
+                                {% else %}
+                                    <div class="w-3 h-3 bg-success-500 rounded-full status-indicator"></div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Content -->
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between mb-2">
+                                    {% set cls = s.classification|lower %}
+                                    <span class="text-sm font-semibold {% if 'critical' in cls or 'thin' in cls %}text-danger-700{% elif 'suboptimal' in cls %}text-warning-700{% else %}text-success-700{% endif %}">
+                                        {{ s.classification }}
+                                    </span>
+                                    <span class="text-xs text-neutral-500">
+                                        {{ s.created_at.strftime('%H:%M') }}
+                                    </span>
+                                </div>
+                                <p class="text-sm text-neutral-600 line-clamp-2 mb-3">
+                                    {{ s.rationale[:80] }}{% if s.rationale|length > 80 %}...{% endif %}
+                                </p>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs text-neutral-500">
+                                        {{ s.created_at.strftime('%Y-%m-%d') }}
+                                    </span>
+                                    <img src="/{{ s.image_path }}" 
+                                         class="w-12 h-12 object-cover rounded-lg border border-neutral-200 group-hover:scale-105 transition-transform duration-200" 
+                                         alt="Analysis thumbnail"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Enhanced Image Modal -->
+<div id="image-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50" onclick="hideImageModal()">
+    <div class="bg-white rounded-2xl shadow-strong max-w-4xl w-full max-h-[90vh] overflow-hidden" onclick="event.stopPropagation()">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between p-6 border-b border-neutral-200">
+            <div>
+                <h3 class="text-lg font-semibold text-neutral-900">Analysis Details</h3>
+                <p class="text-sm text-neutral-600">Detailed view and navigation</p>
+                <p id="modal-datetime" class="text-sm font-medium text-neutral-700 mt-2 flex items-center gap-2 bg-neutral-50 px-3 py-1.5 rounded-lg w-fit">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <span id="modal-datetime-text"></span>
+                </p>
+            </div>
+            <button class="w-10 h-10 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center transition-colors duration-200" onclick="hideImageModal()">
+                <svg class="w-5 h-5 text-neutral-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Modal Content -->
+        <div class="p-6">
+            <div class="relative group mb-6">
+                <img id="modal-image" src="" class="w-full max-h-96 object-contain rounded-xl border border-neutral-200" alt="analysis image" />
+                
+                <!-- Navigation Arrows -->
+                <button class="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/90 backdrop-blur-sm rounded-full shadow-medium opacity-0 group-hover:opacity-100 transition-all duration-200 flex items-center justify-center hover:bg-white" onclick="showPrevImage(); event.stopPropagation();">
+                    <svg class="w-5 h-5 text-neutral-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <button class="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/90 backdrop-blur-sm rounded-full shadow-medium opacity-0 group-hover:opacity-100 transition-all duration-200 flex items-center justify-center hover:bg-white" onclick="showNextImage(); event.stopPropagation();">
+                    <svg class="w-5 h-5 text-neutral-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Analysis Details -->
+            <div class="bg-neutral-50 rounded-xl p-4">
+                <div class="flex items-center space-x-3 mb-3">
+                    <div id="modal-status-indicator" class="w-4 h-4 rounded-full"></div>
+                    <h4 id="modal-classification" class="text-lg font-semibold"></h4>
+                </div>
+                <p id="modal-rationale" class="text-neutral-700 leading-relaxed"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', path='js/date-fns.min.js') }}"></script>
+<script src="{{ url_for('static', path='js/chart.js') }}"></script>
+<script src="{{ url_for('static', path='js/chartjs-adapter-date-fns.js') }}"></script>
+<script>
+const timelineData = [];
+document.querySelectorAll('#timeline-list .timeline-item').forEach((el, idx) => {
+    timelineData.push({
+        src: el.dataset.src,
+        classification: el.dataset.classification,
+        rationale: el.dataset.rationale
+    });
+    el.addEventListener('click', () => showImageModal(idx));
+});
+
+let currentIndex = null;
+
+function modalKeyHandler(e) {
+    if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        showPrevImage();
+    } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        showNextImage();
+    } else if (e.key === 'Escape') {
+        e.preventDefault();
+        hideImageModal();
+    }
+}
+
+function getStatusColor(cls) {
+    const low = cls.toLowerCase();
+    if (low.includes('thin') || low.includes('critical')) return '#ef4444';
+    if (low.includes('suboptimal')) return '#f59e0b';
+    if (low.includes('optimal')) return '#22c55e';
+    return '#737373';
+}
+
+function getTextColor(cls) {
+    const low = cls.toLowerCase();
+    if (low.includes('thin') || low.includes('critical')) return 'text-danger-700';
+    if (low.includes('suboptimal')) return 'text-warning-700';
+    if (low.includes('optimal')) return 'text-success-700';
+    return 'text-neutral-700';
+}
+
+function showImageModal(index) {
+    currentIndex = index;
+    const item = timelineData[index];
+    const modal = document.getElementById('image-modal');
+    
+    document.getElementById('modal-image').src = item.src;
+
+    // Get the timeline item element and its data attributes
+    const timelineItem = document.querySelector(`.timeline-item[data-index="${index}"]`);
+    const date = timelineItem.dataset.date;
+    const time = timelineItem.dataset.time;
+    
+    // Set the date and time
+    
+    document.getElementById('modal-datetime-text').textContent = 
+        `Analyzed on ${date} at ${time}`;
+    
+    const clsElem = document.getElementById('modal-classification');
+    clsElem.textContent = item.classification;
+    clsElem.className = 'text-lg font-semibold ' + getTextColor(item.classification);
+    
+    const statusIndicator = document.getElementById('modal-status-indicator');
+    statusIndicator.style.backgroundColor = getStatusColor(item.classification);
+    
+    document.getElementById('modal-rationale').textContent = item.rationale;
+    
+    modal.classList.remove('hidden');
+    document.addEventListener('keydown', modalKeyHandler);
+}
+
+function hideImageModal() {
+    document.getElementById('image-modal').classList.add('hidden');
+    currentIndex = null;
+    document.removeEventListener('keydown', modalKeyHandler);
+}
+
+function showPrevImage() {
+    if (currentIndex === null) return;
+    const idx = (currentIndex - 1 + timelineData.length) % timelineData.length;
+    showImageModal(idx);
+}
+
+function showNextImage() {
+    if (currentIndex === null) return;
+    const idx = (currentIndex + 1) % timelineData.length;
+    showImageModal(idx);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const classificationOrder = {{ classification_order|tojson }};
+    
+    // Enhanced Bar Chart
+    const barCtx = document.getElementById('barChart').getContext('2d');
+    const barLabels = {{ chart_labels|tojson }};
+    new Chart(barCtx, {
+        type: 'bar',
+        data: {
+            labels: barLabels,
+            datasets: [{
+                data: {{ chart_counts|tojson }},
+                backgroundColor: barLabels.map(l => {
+                    const color = getStatusColor(l);
+                    return color + '20'; // Add transparency
+                }),
+                borderColor: barLabels.map(l => getStatusColor(l)),
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            plugins: { 
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    titleColor: 'white',
+                    bodyColor: 'white',
+                    borderColor: 'rgba(255, 255, 255, 0.1)',
+                    borderWidth: 1,
+                    cornerRadius: 8,
+                }
+            },
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)',
+                    },
+                    ticks: {
+                        stepSize: 1,
+                        precision: 0,
+                        color: '#737373',
+                        font: {
+                            size: 12,
+                        }
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false,
+                    },
+                    ticks: {
+                        color: '#737373',
+                        font: {
+                            size: 12,
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Enhanced Line Chart
+    const lineCtx = document.getElementById('lineChart').getContext('2d');
+    new Chart(lineCtx, {
+        type: 'line',
+        data: {
+            datasets: [{
+                data: (function() {
+                    const trend = {{ trend_points|tojson }};
+                    trend.forEach(p => p.x = new Date(p.x));
+                    return trend;
+                })(),
+                parsing: { xAxisKey: 'x', yAxisKey: 'y' },
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                borderWidth: 3,
+                pointRadius: 6,
+                pointHoverRadius: 6,
+
+                pointBackgroundColor: ctx => getStatusColor(ctx.raw.label),
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 2,
+                fill: false,
+                tension: 0.2,
+                segment: {
+                    borderColor: ctx => {
+                        const color = getStatusColor(ctx.p1.raw.label);
+                        return color;
+                    }
+                }
+            }]
+        },
+        options: {
+
+            plugins: { 
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    titleColor: 'white',
+                    bodyColor: 'white',
+                    borderColor: 'rgba(255, 255, 255, 0.1)',
+                    borderWidth: 1,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            return context.raw.label;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    type: 'time',
+                    time: {
+                        unit: '{{ 'hour' if selected_range == '24h' else 'day' }}',
+                        tooltipFormat: 'PPpp',
+                        displayFormats: {
+                            minute: 'HH:mm',
+                            hour: 'HH:mm',
+                            day: 'MMM d',
+                            week: 'PP',
+                            month: 'MMM yyyy',
+                            year: 'yyyy'
+                        }
+                    },
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)',
+                    },
+                    ticks: {
+                        source: 'data',
+                        autoSkip: true,
+                        maxRotation: 45,
+                        minRotation: 0,
+                        padding: 5,
+                        color: '#737373',
+                        font: {
+                            size: 12,
+                        }
+                    }
+                },
+                y: {
+                    ticks: {
+                        callback: function(value) {
+                            if (value >= 0 && value < classificationOrder.length && Number.isInteger(value)) {
+                                return classificationOrder[value];
+                            }
+                            return '';
+                        },
+                        stepSize: 1,
+                        color: '#737373',
+                        font: {
+                            size: 12,
+                        }
+                    },
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)',
+                    },
+                    min: -0.2,
+                    max: classificationOrder.length - 0.8
+                }
+            },
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                intersect: false,
+                mode: 'nearest'
+            }
+        }
+    });
+});
+</script>
+{% endblock %}
